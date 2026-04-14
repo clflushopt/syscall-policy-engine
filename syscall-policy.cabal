@@ -1,0 +1,59 @@
+cabal-version:      3.0
+name:               syscall-policy
+version:            0.1.0.0
+synopsis:           Seccomp-BPF policy engine with Haskell DSL and C kernel interface
+license:            MIT
+build-type:         Simple
+
+flag linux
+  description: Enable actual seccomp installation (Linux only)
+  default:     False
+  manual:      True
+
+common warnings
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates
+               -Wincomplete-uni-patterns -Wpartial-fields -Wredundant-constraints
+
+library
+  import:           warnings
+  exposed-modules:  Policy
+                  , Policy.Types
+                  , Policy.Syscall.X86_64
+                  , Policy.Syscall.AArch64
+                  , Policy.Analysis
+                  , Policy.Codegen
+                  , Policy.Optimizer
+                  , Policy.Verifier
+                  , Policy.Install
+  build-depends:    base         >= 4.16 && < 5
+                  , bytestring   >= 0.11
+                  , containers   >= 0.6
+                  , vector       >= 0.13
+                  , mtl          >= 2.3
+                  , array        >= 0.5
+  hs-source-dirs:   src
+  default-language: GHC2021
+  c-sources:        cbits/install_filter.c
+                    cbits/notifier.c
+  include-dirs:     cbits
+  if flag(linux)
+    cpp-options: -DLINUX
+
+test-suite syscall-policy-test
+  import:           warnings
+  type:             exitcode-stdio-1.0
+  main-is:          Main.hs
+  other-modules:    Test.Types
+                  , Test.Codegen
+                  , Test.Optimizer
+                  , Test.Verifier
+                  , Test.Analysis
+  build-depends:    base         >= 4.16 && < 5
+                  , syscall-policy
+                  , bytestring
+                  , containers
+                  , tasty        >= 1.4
+                  , tasty-hunit  >= 0.10
+                  , vector
+  hs-source-dirs:   test
+  default-language: GHC2021
